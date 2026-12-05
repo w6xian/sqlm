@@ -97,7 +97,9 @@ func main() {
 	con, err := store.NewDriver(opt)
 	if err != nil {
 		fmt.Println("not conne", err.Error())
+		return
 	}
+	defer con.Close()
 
 	opt1, err := sqlm.NewOptionsWithServer(sqlm.Server{
 		Protocol:     "sqlite",
@@ -114,7 +116,9 @@ func main() {
 	con1, err := store.NewDriver(opt1)
 	if err != nil {
 		fmt.Println("not conne", err.Error())
+		return
 	}
+	defer con1.Close()
 	fmt.Println(con, con1)
 
 	sqlm.Use(con, con1)

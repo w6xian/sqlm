@@ -39,6 +39,7 @@ func newSQLiteWithSlave(t testing.TB, name string) (master, slave *sqlm.Db) {
 
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	master = sqlm.NewInstance(context.Background(), name)

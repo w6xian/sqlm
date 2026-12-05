@@ -49,8 +49,8 @@ type DbConn interface {
 	NewConn(conn *sql.DB, isconnected bool) (DbConn, error)
 }
 
-// ServerSwitcher is optionally implemented by drivers able to open a brand new
-// connection to another server (read replica) sharing the driver settings.
+// ServerSwitcher is optionally implemented by drivers able to connect to
+// another server (read replica) sharing the driver settings.
 //
 // Drivers that do not implement it keep using the default (master) connection
 // when Slaver() is called.
@@ -351,6 +351,7 @@ type Db struct {
 	log    StdLog
 	ctx    context.Context
 	err    error
+	closed atomic.Bool
 	// hooks 实例级钩子：所有由它派生的 Table 都会派发到这里。
 	hooks []Hook
 	// major 实例注册的主连接：从库实例上 Table.UseMaster 靠它把
@@ -396,7 +397,12 @@ func (d *Db) WithContext(ctx context.Context) *Db {
 	return d
 }
 
+// Close invalidates this handle. For built-in MySQL and SQLite drivers, the
+// shared pools stay open until the driver used for registration is closed.
 func (d *Db) Close() {
+	if d.closed.Swap(true) {
+		return
+	}
 	defer func() {
 		if err := recover(); err != nil {
 			d.Log().Error(fmt.Sprintf("%v", err))
@@ -473,6 +479,9 @@ func (d *Db) WithPrefix(tbl string) string {
 }
 
 func (d *Db) checkConn() error {
+	if d.closed.Load() {
+		return ErrConnectionClosed
+	}
 	if d.conn == nil {
 		if d.err != nil {
 			return d.err
@@ -585,9 +594,6 @@ func (d *Db) Action(exec ActionExec) (int64, error) {
 	}
 	db, err := d.conn.Conn()
 	if err != nil {
-		return 0, errors.Join(ErrConnectionLost, err)
-	}
-	if err = db.PingContext(d.Ctx()); err != nil {
 		return 0, errors.Join(ErrConnectionLost, err)
 	}
 	_tx, err := db.BeginTx(d.Ctx(), nil)

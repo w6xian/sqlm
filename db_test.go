@@ -34,6 +34,7 @@ func TestUseDuplicateNameIsIgnored(t *testing.T) {
 	}
 	d1, err := store.NewDriver(opt())
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = d1.Close() })
 	d2, err := store.NewDriver(opt())
 	require.NoError(t, err)
 
@@ -76,6 +77,7 @@ func TestDefaultKeyInstance(t *testing.T) {
 	opt.SetLogger(&testLog{})
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	require.True(t, sqlm.Has(sqlm.DEFAULT_KEY))
@@ -260,6 +262,7 @@ func TestSlaverUsesReplicaServer(t *testing.T) {
 
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	db := closeOnCleanup(t, sqlm.NewInstance(context.Background(), "replica_set"))
@@ -292,6 +295,7 @@ func TestSqliteSourceKeepsQueryString(t *testing.T) {
 	opt.SetLogger(&testLog{})
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	db := closeOnCleanup(t, sqlm.NewInstance(context.Background(), "dsn_query"))

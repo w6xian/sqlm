@@ -50,7 +50,8 @@ type User struct {
 var metrics = &metricsHook{}
 
 func main() {
-	db := newDemoDB("hook")
+	db, driver := newDemoDB("hook")
+	defer driver.Close()
 	defer db.Close()
 	prepare(db) // 建表 + 种子数据，配置级钩子已经在工作
 
@@ -263,7 +264,7 @@ func (boomHook) Emit(ctx context.Context, info *sqlm.StmtInfo) {
 // 样板：建库、演示读写
 // ---------------------------------------------------------------------------
 
-func newDemoDB(name string) *sqlm.Db {
+func newDemoDB(name string) (*sqlm.Db, store.Driver) {
 	dsn := filepath.Join(os.TempDir(), "sqlm_hook_demo.db")
 	opt, err := sqlm.NewOptionsWithServer(sqlm.Server{
 		Protocol:     "sqlite",
@@ -290,7 +291,7 @@ func newDemoDB(name string) *sqlm.Db {
 	db := sqlm.NewInstance(context.Background(), name)
 	checkErr("取实例", db.Err())
 	fmt.Printf("已连接 sqlite：%s\n", dsn)
-	return db
+	return db, drv
 }
 
 func prepare(db *sqlm.Db) {

@@ -20,7 +20,9 @@ func main() {
 	con, err := store.NewDefaultDriver(sqlm.Password("1Qazxsw2"))
 	if err != nil {
 		fmt.Println("not conne", err.Error())
+		return
 	}
+	defer con.Close()
 	sqlm.Use(con)
 
 	db := sqlm.NewDefaultInstance(context.Background())

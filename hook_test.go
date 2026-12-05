@@ -254,6 +254,7 @@ func TestHookFromOptions(t *testing.T) {
 
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 	db := sqlm.NewInstance(context.Background(), "hook_opt")
 	require.NoError(t, db.Err())

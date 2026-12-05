@@ -445,6 +445,7 @@ func TestTableUsesCallerContext(t *testing.T) {
 	opt.SetLogger(&testLog{})
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	conn, err := drv.Connect(context.Background())

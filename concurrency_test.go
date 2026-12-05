@@ -154,6 +154,7 @@ func TestConcurrentRegistry(t *testing.T) {
 				t.Error(err)
 				return
 			}
+			defer drv.Close()
 			sqlm.Use(drv)
 
 			db := sqlm.NewInstance(context.Background(), name)

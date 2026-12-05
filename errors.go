@@ -13,6 +13,9 @@ var (
 	// ErrConnectionLost is returned when the pool can no longer be reached.
 	ErrConnectionLost = errors.New("sqlm: 链接已中断")
 
+	// ErrConnectionClosed is returned after a database handle or its pool owner is closed.
+	ErrConnectionClosed = errors.New("sqlm: database connection closed")
+
 	// ErrMissingWhere guards UPDATE/DELETE without any condition.
 	ErrMissingWhere = errors.New("sqlm: 缺少Where条件")
 

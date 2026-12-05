@@ -155,6 +155,7 @@ func TestDriverConnectAndReuse(t *testing.T) {
 
 	conn, err := drv.Connect(context.Background())
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	t.Cleanup(func() { _ = conn.Close() })
 
 	assert.True(t, strings.Contains(drv.Conf().DSN, "reuse.db"))
@@ -178,7 +179,6 @@ func TestDriverHelpersRequireConnection(t *testing.T) {
 	assert.Error(t, drv.Ping())
 	_, err = drv.Conn()
 	assert.Error(t, err)
-	assert.Error(t, drv.Close())
 	_, err = drv.Query("SELECT 1")
 	assert.Error(t, err)
 	_, err = drv.Delete("DELETE FROM t")
@@ -194,6 +194,9 @@ func TestDriverHelpersRequireConnection(t *testing.T) {
 
 	// 未连接时 check() 必须报错，driver 实例本身也不可用
 	assert.Error(t, drv.check())
+	assert.NoError(t, drv.Close())
+	_, err = drv.Connect(context.Background())
+	assert.ErrorIs(t, err, sqlm.ErrConnectionClosed)
 }
 
 func TestSqliteCRUD(t *testing.T) {
@@ -202,7 +205,7 @@ func TestSqliteCRUD(t *testing.T) {
 	require.NoError(t, err)
 	conn, err := drv.Connect(context.Background())
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
+	t.Cleanup(func() { _ = drv.Close() })
 
 	_, err = conn.Exec("CREATE TABLE IF NOT EXISTS mi_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, age INTEGER)")
 	require.NoError(t, err)
@@ -239,7 +242,7 @@ func TestSqliteInsertValidation(t *testing.T) {
 	require.NoError(t, err)
 	conn, err := drv.Connect(context.Background())
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
+	t.Cleanup(func() { _ = drv.Close() })
 
 	_, err = conn.Exec("CREATE TABLE IF NOT EXISTS mi_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
 	require.NoError(t, err)
@@ -260,9 +263,9 @@ func TestNewServerConn(t *testing.T) {
 	opt := sqliteMemory(t, "switcher")
 	drv, err := NewDriver(opt)
 	require.NoError(t, err)
-	master, err := drv.Connect(context.Background())
+	_, err = drv.Connect(context.Background())
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = master.Close() })
+	t.Cleanup(func() { _ = drv.Close() })
 
 	sw, ok := drv.(sqlm.ServerSwitcher)
 	require.True(t, ok, "driver must implement ServerSwitcher")

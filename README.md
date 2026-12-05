@@ -58,6 +58,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer driver.Close()
 
 	// Register driver
 	sqlm.Use(driver)
@@ -67,6 +68,29 @@ func main() {
 	defer db.Close()
 }
 ```
+
+### Connection Pool Lifecycle
+
+- Register one long-lived driver per database configuration. For built-in MySQL
+  and SQLite, `NewInstance` and `SlaverOf` return request-scoped handles backed
+  by the driver's shared primary and replica pools. Concurrent initial requests
+  share one startup attempt per pool; a failed attempt does not poison the pool.
+- `db.Close()` invalidates only that handle. Call `driver.Close()` when the
+  application shuts down to close all pools it owns. Do not close the shared
+  `*sql.DB` returned by `db.Conn()`; use `db.Conn()` and `Stats()` to inspect
+  usage (`OpenConnections`, `InUse`, `WaitCount`, `WaitDuration`).
+- Initial connection uses the caller's context with a five-second startup
+  deadline. Reusing a pool does not send a `Ping` on every request or before
+  every transaction. Use `db.Ping()` for explicit health checks.
+- `MaxOpenConns` caps simultaneous connections, `MaxIdleConns` keeps warm
+  connections for reuse, and `MaxLifetime` is expressed in nanoseconds
+  (e.g. `int(time.Minute)`). Tune these per pool. SQLite file databases retain
+  WAL; SQLite memory databases keep a single idle connection without lifetime
+  expiry. Always close raw rows before starting another operation on a
+  single-connection pool.
+- Configure servers and replicas before registration. `sqlm.Reset()` only
+  clears registration; it does not close drivers. PostgreSQL and custom
+  drivers retain their own pool ownership behavior.
 
 ### PostgreSQL
 

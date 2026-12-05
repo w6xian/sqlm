@@ -229,6 +229,9 @@ func (t *Table) check() error {
 			return ErrNoMaster
 		}
 	}
+	if t.db != nil && !t.txBound && t.db.closed.Load() {
+		return ErrConnectionClosed
+	}
 	if t.dbConn == nil {
 		if t.db != nil {
 			return t.db.checkConn()

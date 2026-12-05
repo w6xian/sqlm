@@ -81,6 +81,7 @@ func newSQLite(t testing.TB, name string) (*sqlm.Db, *testLog) {
 
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	require.True(t, sqlm.Use(drv))
 
 	db := sqlm.NewInstance(context.Background(), name)
@@ -183,8 +184,7 @@ type ignores struct {
 	Public string `json:"public" ignore:"api"`
 }
 
-// closeOnCleanup makes sure the instance is closed when the test ends, which
-// also releases the sqlite file handle on Windows.
+// closeOnCleanup releases the instance handle, not the driver's SQLite pool.
 func closeOnCleanup(t testing.TB, db *sqlm.Db) *sqlm.Db {
 	t.Helper()
 	if db != nil {
@@ -212,6 +212,7 @@ func newDefaultSQLite(t testing.TB) *sqlm.Db {
 	opt.SetLogger(&testLog{})
 	drv, err := store.NewDriver(opt)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = drv.Close() })
 	sqlm.Use(drv)
 	db := sqlm.NewInstance(context.Background(), sqlm.DEFAULT_KEY)
 	require.NoError(t, db.Err())
